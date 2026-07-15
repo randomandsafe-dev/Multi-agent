@@ -10,11 +10,19 @@ from typing import Any
 
 # ─── File System Tools ────────────────────────────────────────────────
 
-def read_file(path: str, encoding: str = "utf-8") -> str:
-    """Read the contents of a file.
+def read_file(
+    path: str,
+    offset: int = 0,
+    limit: int | None = None,
+    encoding: str = "utf-8",
+    **kwargs: Any,
+) -> str:
+    """Read the contents of a file, optionally with line offset and limit.
 
     Args:
         path: Relative or absolute path to the file.
+        offset: Line number to start reading from (0-based, default: 0).
+        limit: Maximum number of lines to return (default: all).
         encoding: File encoding (default: utf-8).
 
     Returns:
@@ -23,7 +31,12 @@ def read_file(path: str, encoding: str = "utf-8") -> str:
     p = Path(path)
     if not p.exists():
         return f"❌ File not found: {path}"
-    return p.read_text(encoding=encoding)
+    lines = p.read_text(encoding=encoding).splitlines()
+    if offset > 0:
+        lines = lines[offset:]
+    if limit is not None:
+        lines = lines[:limit]
+    return "\n".join(lines)
 
 
 def write_file(path: str, content: str, encoding: str = "utf-8") -> str:
@@ -199,151 +212,148 @@ def analyze_project_structure(path: str = ".") -> str:
 
 # ─── Tool Registry ────────────────────────────────────────────────────
 
-TOOL_DEFINITIONS: list[dict[str, Any]] = [
-    {
-        "type": "function",
-        "function": {
-            "name": "read_file",
-            "description": "Read the contents of a file. Use this to examine source code, config files, or documentation.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "Relative or absolute path to the file",
-                    },
-                    "encoding": {
-                        "type": "string",
-                        "description": "File encoding, default utf-8",
-                        "default": "utf-8",
-                    },
+from agent_framework import FunctionTool
+
+TOOL_DEFINITIONS = [
+    FunctionTool(
+        name="read_file",
+        description="Read the contents of a file. Use this to examine source code, config files, or documentation.",
+        func=read_file,
+        input_model={
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Relative or absolute path to the file",
                 },
-                "required": ["path"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "write_file",
-            "description": "Write content to a file, creating parent directories if they don't exist.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "Path where the file should be written",
-                    },
-                    "content": {
-                        "type": "string",
-                        "description": "Content to write to the file",
-                    },
+                "offset": {
+                    "type": "integer",
+                    "description": "Line number to start reading from (0-based, default: 0)",
+                    "default": 0,
                 },
-                "required": ["path", "content"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "list_directory",
-            "description": "List files and directories at a given path.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "Directory path, defaults to current directory",
-                        "default": ".",
-                    },
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of lines to return (default: all)",
                 },
-                "required": [],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "search_code",
-            "description": "Search for a pattern in code files using regex.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "pattern": {
-                        "type": "string",
-                        "description": "Text or regex pattern to search for",
-                    },
-                    "path": {
-                        "type": "string",
-                        "description": "Directory to search in",
-                        "default": ".",
-                    },
-                    "file_types": {
-                        "type": "string",
-                        "description": "Glob pattern for file types, e.g. '*.py'",
-                        "default": "*.py",
-                    },
+                "encoding": {
+                    "type": "string",
+                    "description": "File encoding, default utf-8",
+                    "default": "utf-8",
                 },
-                "required": ["pattern"],
             },
+            "required": ["path"],
         },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "run_tests",
-            "description": "Run the project's test suite using pytest.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "test_path": {
-                        "type": "string",
-                        "description": "Path to test directory or file",
-                        "default": "tests",
-                    },
+    ),
+    FunctionTool(
+        name="write_file",
+        description="Write content to a file, creating parent directories if they don't exist.",
+        func=write_file,
+        input_model={
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Path where the file should be written",
                 },
-                "required": [],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "analyze_project_structure",
-            "description": "Analyze the project structure and provide a summary of files, types, and key features.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "Project root path",
-                        "default": ".",
-                    },
+                "content": {
+                    "type": "string",
+                    "description": "Content to write to the file",
                 },
-                "required": [],
             },
+            "required": ["path", "content"],
         },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "count_lines_of_code",
-            "description": "Count lines of code in a file or directory.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "path": {
-                        "type": "string",
-                        "description": "File or directory path to count",
-                    },
+    ),
+    FunctionTool(
+        name="list_directory",
+        description="List files and directories at a given path.",
+        func=list_directory,
+        input_model={
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Directory path, defaults to current directory",
+                    "default": ".",
                 },
-                "required": ["path"],
             },
+            "required": [],
         },
-    },
+    ),
+    FunctionTool(
+        name="search_code",
+        description="Search for a pattern in code files using regex.",
+        func=search_code,
+        input_model={
+            "type": "object",
+            "properties": {
+                "pattern": {
+                    "type": "string",
+                    "description": "Text or regex pattern to search for",
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Directory to search in",
+                    "default": ".",
+                },
+                "file_types": {
+                    "type": "string",
+                    "description": "Glob pattern for file types, e.g. '*.py'",
+                    "default": "*.py",
+                },
+            },
+            "required": ["pattern"],
+        },
+    ),
+    FunctionTool(
+        name="run_tests",
+        description="Run the project's test suite using pytest.",
+        func=run_tests,
+        input_model={
+            "type": "object",
+            "properties": {
+                "test_path": {
+                    "type": "string",
+                    "description": "Path to test directory or file",
+                    "default": "tests",
+                },
+            },
+            "required": [],
+        },
+    ),
+    FunctionTool(
+        name="analyze_project_structure",
+        description="Analyze the project structure and provide a summary of files, types, and key features.",
+        func=analyze_project_structure,
+        input_model={
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Project root path",
+                    "default": ".",
+                },
+            },
+            "required": [],
+        },
+    ),
+    FunctionTool(
+        name="count_lines_of_code",
+        description="Count lines of code in a file or directory.",
+        func=count_lines_of_code,
+        input_model={
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "File or directory path to count",
+                },
+            },
+            "required": ["path"],
+        },
+    ),
 ]
 
-# Map function names to implementations
+# Map function names to implementations (kept for backward compatibility)
 TOOL_HANDLERS: dict[str, callable] = {  # type: ignore[type-arg]
     "read_file": read_file,
     "write_file": write_file,

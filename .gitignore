@@ -9,12 +9,15 @@ build/
 *.so
 *.manifest
 *.spec
+*.pyd
 
 # ─── Virtual environment ─────────────────────────────────────────────
 .venv/
 venv/
 env/
 ENV/
+pip-wheel-metadata/
+*.whl
 
 # ─── Environment & secrets ───────────────────────────────────────────
 .env
@@ -22,9 +25,12 @@ ENV/
 .env.*.local
 *.pem
 *.key
+*.crt
 secrets/
+terraform/*.auto.tfvars
+terraform/.terraform/
 
-# ─── IDE ─────────────────────────────────────────────────────────────
+# ─── IDE & editors ────────────────────────────────────────────────────
 .idea/
 .vscode/
 *.swp
@@ -32,6 +38,8 @@ secrets/
 *~
 .DS_Store
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
 # ─── Testing & coverage ──────────────────────────────────────────────
 .pytest_cache/
@@ -41,6 +49,7 @@ htmlcov/
 .nox/
 coverage.xml
 *.cover
+.pytest_cache/
 
 # ─── Type checking ───────────────────────────────────────────────────
 .mypy_cache/
@@ -52,15 +61,31 @@ dmypy.json
 .ipynb_checkpoints/
 *.ipynb
 
-# ─── Packaging ───────────────────────────────────────────────────────
-*.whl
-pip-wheel-metadata/
+# ─── Docker ──────────────────────────────────────────────────────────
+.docker/
+*.dockerignore
 
-# ─── OS junk ─────────────────────────────────────────────────────────
-Desktop.ini
-$RECYCLE.BIN/
-
-# ─── Project-specific ────────────────────────────────────────────────
+# ─── Logs & output ───────────────────────────────────────────────────
 output/
 logs/
 *.log
+team_outputs/
+
+# ─── Claude / Project tools ──────────────────────────────────────────
+.claude/cache/
+.claude/projects/
+
+# ─── Project-specific ────────────────────────────────────────────────
+calculator/
+.pre-commit-config.yaml
+Dockerfile
+Makefile
+cliff.toml
+docker-compose.yml
+docker-entrypoint.sh
+terraform/
+scripts/
+.github/
+# ─── OS junk ─────────────────────────────────────────────────────────
+Thumbs.db
+$RECYCLE.BIN/

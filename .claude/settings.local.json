@@ -5,7 +5,9 @@
       "Bash(pip install *)",
       "PowerShell(pip install *)",
       "Bash(python *)",
-      "Bash(pip show *)"
+      "Bash(pip show *)",
+      "PowerShell(python -c \"from tools import read_file; help\\(read_file\\)\")",
+      "PowerShell(python -c \"from tools import read_file; print\\(repr\\(read_file\\('tools/__init__.py', offset=0, limit=3\\)\\)\\)\")"
     ]
   }
 }

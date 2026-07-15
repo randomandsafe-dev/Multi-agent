@@ -10,11 +10,11 @@ import asyncio
 from typing import Any
 
 from agent_framework import Agent, AgentSession
+from agent_framework_openai import OpenAIChatCompletionClient
 from config.team_config import AgentRole, ROLES, get_llm_config
 from loguru import logger
-from openai import AsyncAzureOpenAI, AsyncOpenAI
 
-from tools import TOOL_DEFINITIONS, TOOL_HANDLERS
+from tools import TOOL_DEFINITIONS
 
 
 class SEAgent:
@@ -64,21 +64,24 @@ class SEAgent:
     def _build_client(self, llm_config):
         """Build the appropriate chat client based on provider configuration."""
         if llm_config.provider == "azure_openai":
-            return AsyncAzureOpenAI(
-                azure_endpoint=llm_config.endpoint,
+            return OpenAIChatCompletionClient(
+                model=llm_config.model,
                 api_key=llm_config.api_key,
+                azure_endpoint=llm_config.endpoint,
                 api_version="2024-10-21",
             )
-        # Default: OpenAI-compatible (works with DeepSeek, etc.)
-        base_url = None
         if llm_config.provider == "deepseek":
-            base_url = llm_config.endpoint or "https://api.deepseek.com/v1"
-
-        openai_client = AsyncOpenAI(
+            return OpenAIChatCompletionClient(
+                model=llm_config.model,
+                api_key=llm_config.api_key,
+                base_url=llm_config.endpoint or "https://api.deepseek.com/v1",
+            )
+        # Default: OpenAI
+        return OpenAIChatCompletionClient(
+            model=llm_config.model,
             api_key=llm_config.api_key,
-            base_url=base_url,
+            base_url="https://api.openai.com/v1",
         )
-        return openai_client
 
     async def run(self, task: str, context: str = "") -> str:
         """Execute a task and return the agent's response.
