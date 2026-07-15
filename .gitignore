@@ -1,0 +1,66 @@
+# ─── Python ──────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+*.so
+*.manifest
+*.spec
+
+# ─── Virtual environment ─────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ─── Environment & secrets ───────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+
+# ─── IDE ─────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Testing & coverage ──────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# ─── Type checking ───────────────────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+*.pyre
+
+# ─── Jupyter ─────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── Packaging ───────────────────────────────────────────────────────
+*.whl
+pip-wheel-metadata/
+
+# ─── OS junk ─────────────────────────────────────────────────────────
+Desktop.ini
+$RECYCLE.BIN/
+
+# ─── Project-specific ────────────────────────────────────────────────
+output/
+logs/
+*.log

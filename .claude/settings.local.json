@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(pip install *)",
+      "PowerShell(pip install *)",
+      "Bash(python *)",
+      "Bash(pip show *)"
+    ]
+  }
+}
