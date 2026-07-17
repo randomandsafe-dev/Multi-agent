@@ -348,6 +348,7 @@ OPENAI_MODEL=gpt-4o
 ```
 
 **Option 2: Azure OpenAI**
+
 ```env
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com
 AZURE_OPENAI_API_KEY=your-api-key-here
@@ -355,6 +356,7 @@ AZURE_OPENAI_DEPLOYMENT=gpt-4o
 ```
 
 **Option 3: DeepSeek**
+
 ```env
 DEEPSEEK_API_KEY=your-api-key-here
 DEEPSEEK_MODEL=deepseek-chat
@@ -1086,7 +1088,192 @@ For every task, provide:
 )
 ```
 
-**Step 2: Create the agent class in `agents/data_engineer.py`**
+2. Create the agent class in `agents/`:
+```python
+"""
+Data Engineer Agent — Data pipeline design and ETL implementation.
+"""
+
+from agents.base import SEAgent
+
+
+class DataEngineer(SEAgent):
+    """Specialized agent for data engineering tasks."""
+
+    def __init__(self, model: str | None = None) -> None:
+        super().__init__(role_key="data_engineer", model=model)
+
+    async def design_pipeline(self, requirements: str) -> str:
+        """Design a data pipeline based on requirements."""
+        task = f"""Design a complete data pipeline:
+
+Requirements:
+{requirements}
+
+Provide:
+1. Pipeline Architecture — Source → Processing → Storage → Consumption
+2. Technology Selection with rationale
+3. Data model and schema design
+4. Orchestration and scheduling
+5. Monitoring and alerting setup
+6. Cost estimation"""
+        return await self.run(task)
+
+    async def create_etl(self, source: str, target: str) -> str:
+        """Create ETL code for a specific source-to-target transformation."""
+        task = f"""Create ETL code:
+
+Source: {source}
+Target: {target}
+
+Provide production-ready ETL code with error handling, logging, and monitoring."""
+        return await self.run(task)
+```
+
+**Step 3: Update `agents/__init__.py`**
+
+```python
+from agents.data_engineer import DataEngineer
+```
+
+**Step 4: Register in workflows (optional)**
+
+```python
+# In config/team_config.py
+WORKFLOWS = {
+    # ... existing workflows ...
+    "data_pipeline": {
+        "name": "Data Pipeline Design",
+        "description": "Requirements → Data Architecture → ETL Implementation → Testing",
+        "roles": ["product_owner", "data_engineer", "qa_engineer"],
+    },
+}
+```
+
+#### 2. Adding a New Workflow Pattern
+
+Add your pattern to `orchestrator/workflows.py`:
+
+```python
+async def parallel_workflow(
+    task: str,
+    team: dict[str, SEAgent],
+    parallel_groups: list[list[str]] | None = None,
+) -> dict[str, Any]:
+    """Execute multiple stages in parallel."""
+    import asyncio
+
+    if parallel_groups is None:
+        # Default: Dev + QA work in parallel after Architecture
+        parallel_groups = [
+            ["product_owner"],
+            ["architect"],
+            ["developer", "qa_engineer"],  # Parallel
+            ["code_reviewer", "devops_engineer"],  # Parallel
+        ]
+
+    results = {}
+    for group in parallel_groups:
+        # Run all agents in this group concurrently
+        tasks = []
+        for role_key in group:
+            if role_key in team:
+                tasks.append(team[role_key].run(task))
+        group_results = await asyncio.gather(*tasks)
+        for role_key, output in zip(group, group_results):
+            results[role_key] = output
+
+    return results
+```
+
+Then register it in `orchestrator/team_orchestrator.py`:
+
+```python
+from orchestrator.workflows import parallel_workflow  # Add import
+
+class TeamOrchestrator:
+    async def run(self, task, workflow="sequential", ...):
+        # ... existing code ...
+        elif workflow == "parallel":
+            result = await parallel_workflow(task, self.team)
+```
+
+#### 3. Adding Custom Tools
+
+Edit `tools/__init__.py`:
+
+```python
+def analyze_dependencies(path: str = ".") -> str:
+    """Analyze project dependencies."""
+    import subprocess
+    result = subprocess.run(
+        ["pipdeptree", "-p", path],
+        capture_output=True, text=True, timeout=30
+    )
+    return result.stdout
+
+# Register in TOOL_DEFINITIONS
+TOOL_DEFINITIONS.append(
+    FunctionTool(
+        name="analyze_dependencies",
+        description="Analyze project dependency tree",
+        func=analyze_dependencies,
+        input_model={
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "Project path"},
+            },
+            "required": [],
+        },
+    )
+)
+```
+
+#### 4. Customizing System Prompts
+
+Edit individual agent prompts in `config/team_config.py` or override at runtime:
+
+```python
+from agents.developer import Developer
+
+# Custom model and temperature
+dev = Developer(model="gpt-4-turbo")
+
+# Override the system prompt at runtime (bypassing config)
+dev.agent.instructions = """You are a Senior Rust Developer...
+[Your custom prompt here]"""
+```
+
+### 中文
+
+#### 1. 添加新的智能体角色
+
+**第一步：在 `config/team_config.py` 中定义角色**
+
+```python
+# 在 ROLES 字典中添加
+"data_engineer": AgentRole(
+    name="数据工程师",
+    icon="📊",
+    description="数据管道设计和 ETL 实现",
+    system_prompt="""你是一位拥有 10 年以上经验的高级数据工程师。
+你的专长包括：
+- 设计可扩展的数据管道（批处理和流处理）
+- 使用 Apache Spark、Airflow、dbt 进行 ETL/ELT 开发
+- 数据仓库建模（星型模型、Data Vault）
+- SQL 优化和查询调优
+- 数据质量框架和监控
+
+对每个任务提供：
+1. 包含数据流的架构概览
+2. 管道代码或配置
+3. 数据质量检查
+4. 性能优化建议
+""",
+)
+```
+
+**第二步：在 `agents/data_engineer.py` 中创建智能体类**
 
 ```python
 """

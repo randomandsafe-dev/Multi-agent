@@ -64,23 +64,42 @@ class SEAgent:
     def _build_client(self, llm_config):
         """Build the appropriate chat client based on provider configuration."""
         if llm_config.provider == "azure_openai":
-            return OpenAIChatCompletionClient(
-                model=llm_config.model,
-                api_key=llm_config.api_key,
-                azure_endpoint=llm_config.endpoint,
-                api_version="2024-10-21",
-            )
-        if llm_config.provider == "deepseek":
-            return OpenAIChatCompletionClient(
-                model=llm_config.model,
-                api_key=llm_config.api_key,
-                base_url=llm_config.endpoint or "https://api.deepseek.com/v1",
-            )
-        # Default: OpenAI
+            return self._build_azure_openai_client(llm_config)
+        elif llm_config.provider == "deepseek":
+            return self._build_deepseek_client(llm_config)
+        else:
+            return self._build_openai_client(llm_config)
+
+    def _build_openai_client(self, llm_config):
+        """Build an OpenAI chat client using the Chat Completions API."""
+        from agent_framework_openai import OpenAIChatCompletionClient
+
         return OpenAIChatCompletionClient(
-            model=llm_config.model,
+            model=self.model,
             api_key=llm_config.api_key,
-            base_url="https://api.openai.com/v1",
+            base_url=llm_config.endpoint,
+        )
+
+    def _build_azure_openai_client(self, llm_config):
+        """Build an Azure OpenAI chat client using the Chat Completions API."""
+        from agent_framework_openai import OpenAIChatCompletionClient
+
+        # For Azure, pass the endpoint as base_url with the full path
+        base_url = f"{llm_config.endpoint}/openai/v1" if llm_config.endpoint else None
+        return OpenAIChatCompletionClient(
+            model=self.model,
+            api_key=llm_config.api_key,
+            base_url=base_url,
+        )
+
+    def _build_deepseek_client(self, llm_config):
+        """Build a DeepSeek chat client (OpenAI-compatible API)."""
+        from agent_framework_openai import OpenAIChatCompletionClient
+
+        return OpenAIChatCompletionClient(
+            model=self.model,
+            api_key=llm_config.api_key,
+            base_url=llm_config.endpoint or "https://api.deepseek.com/v1",
         )
 
     async def run(self, task: str, context: str = "") -> str:
@@ -99,7 +118,11 @@ class SEAgent:
         )
 
         try:
-            response = await self.agent.run(prompt)
+            response = await self.agent.run(
+                prompt,
+                options={"temperature": self.temperature},
+            )
+
             result = self._extract_response(response)
             logger.info(
                 f"{self.role.icon} [{self.role.name}] "
@@ -124,7 +147,11 @@ class SEAgent:
             self._session = self.agent.create_session()
 
         try:
-            response = await self._session.send(message)
+            response = await self.agent.run(
+                message,
+                session=self._session,
+                options={"temperature": self.temperature},
+            )
             return self._extract_response(response)
         except Exception as e:
             error_msg = f"❌ [{self.role.name}] Chat error: {str(e)}"
@@ -165,15 +192,10 @@ Provide your detailed review with specific, actionable feedback."""
         """Extract text from various MAF response types."""
         if isinstance(response, str):
             return response
-        if hasattr(response, "content"):
-            return str(response.content)
         if hasattr(response, "text"):
             return str(response.text)
-        if hasattr(response, "messages"):
-            # Extract last assistant message
-            for msg in reversed(response.messages):
-                if hasattr(msg, "content") and msg.role == "assistant":
-                    return str(msg.content)
+        if hasattr(response, "value") and response.value is not None:
+            return str(response.value)
         return str(response)
 
     def create_session(self) -> None:
